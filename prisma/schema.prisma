@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  nickname  String?
+  bio       String?
+  createdAt DateTime @default(now())
+
+  books        Book[]
+  bookmarks    Bookmark[]
+  comments     Comment[]
+  chapterLikes ChapterLike[]
+  commentLikes CommentLike[]
+}
+
+model Book {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  coverImage  String?
+  genre       String   @default("etc") // romance, fantasy, action, thriller, sf, healing, school, martial, horror, etc
+  status      String   @default("draft") // draft | published
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
+
+  chapters  Chapter[]
+  bookmarks Bookmark[]
+
+  @@index([authorId])
+  @@index([status])
+}
+
+model Chapter {
+  id              String   @id @default(cuid())
+  title           String
+  content         String   @default("")
+  authorNote      String   @default("")
+  draftTitle      String?
+  draftContent    String?
+  draftAuthorNote String?
+  isDraft         Boolean  @default(true) // true = 한번도 발행 안됨, false = 발행됨
+  hasDraftChanges Boolean  @default(false) // 발행 후 수정 중인 초안이 있는지
+  viewCount       Int      @default(0)
+  orderIndex      Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  bookId String
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  bookmarks    Bookmark[]
+  comments     Comment[]
+  chapterLikes ChapterLike[]
+
+  @@index([bookId])
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId    String
+  book      Book    @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  chapterId String?
+  chapter   Chapter? @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, bookId])
+  @@index([userId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapterId String
+  chapter   Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  commentLikes CommentLike[]
+
+  @@index([chapterId])
+  @@index([userId])
+}
+
+model ChapterLike {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapterId String
+  chapter   Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chapterId])
+  @@index([chapterId])
+}
+
+model CommentLike {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commentId String
+  comment   Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, commentId])
+  @@index([commentId])
+}
